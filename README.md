@@ -182,7 +182,7 @@ These were intentionally skipped to keep focus on **core concepts**.
 
 ---
 
-## 📌 Key Takeaway
+##  Key Takeaway
 
 This project demonstrates **understanding of NestJS architecture**, not just usage of decorators.
 
@@ -190,6 +190,6 @@ This project demonstrates **understanding of NestJS architecture**, not just usa
 
 ---
 
-## 📄 License
+## License
 
 Educational / learning purpose.
