@@ -6,6 +6,7 @@ import { runGuards } from "../decorators";
 import { extractParams } from "../utils";
 import { ExpressExecutionContext } from "./execution-context";
 import { RunFilters } from "../decorators/filters";
+import { HttpException } from "./http.exception";
 
 class PipeError extends Error {
   constructor(message: string) {
@@ -50,10 +51,16 @@ export const HandlerMiddleware =
             try {
               const transformed = await runPipes(Ctl, handlerFn, raw, meta, globalPipes);
               args[meta.index] = transformed;
-            } catch (error: any) {
-              // throw new PipeError(`Pipe error for: ${error.message}`);
-              error.message = `Pipe error for "${handlerName}" param#${meta.index}: ${error.message}`;
-              throw error;
+            } catch (err: any) {
+              const originalMessage = err instanceof Error ? err.message : String(err);
+
+              throw new HttpException(400, {
+                message: `Pipe error for "${handlerName}" param#${meta.index}: ${originalMessage}`,
+                handlerName,
+                paramIndex: meta.index,
+                argType: meta.type,
+                cause: err instanceof Error ? { name: err.name, message: err.message } : err,
+              });
             }
           }
 
