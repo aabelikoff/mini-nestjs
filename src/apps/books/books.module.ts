@@ -13,6 +13,7 @@ import { GlobalExceptionFilter } from "../filters/global-exception.filter";
 @Module({
   controllers: [BooksController],
   providers: [
+    {provide: 'API_KEY', useValue: 'secret123'},
     BooksService,
     CreateBookPipe,
     TitlePipe,

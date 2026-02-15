@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { META, ArgumentMetadata, ParamType, Type } from "../metadata";
+import { META, ArgumentMetadata, Type } from "../metadata";
 import { get } from "../utils";
 import { runInterceptors, runPipes } from "../decorators";
 import { runGuards } from "../decorators";
@@ -7,13 +7,6 @@ import { extractParams } from "../utils";
 import { ExpressExecutionContext } from "./execution-context";
 import { RunFilters } from "../decorators/filters";
 import { HttpException } from "./http.exception";
-
-class PipeError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "PipeError";
-  }
-}
 
 export const HandlerMiddleware =
   (
@@ -30,42 +23,39 @@ export const HandlerMiddleware =
 
     const ctx = new ExpressExecutionContext(Ctl, handlerFn, req, res);
     try {
+      const allParams: ArgumentMetadata[] = get(META.PARAMS, Ctl) ?? [];
+      const methodParams = allParams
+        .filter((m) => m.name === handlerName)
+        .sort((a, b) => a.index - b.index);
+
+      const args: any[] = [];
+      for (const meta of methodParams) {
+        const source = extractParams(req, res, meta.type);
+        const raw = meta.data ? source?.[meta.data] : source;
+
+        try {
+          const transformed = await runPipes(Ctl, handlerFn, raw, meta, globalPipes);
+          args[meta.index] = transformed;
+        } catch (err: any) {
+          const originalMessage = err instanceof Error ? err.message : String(err);
+
+          throw new HttpException(400, {
+            message: `Pipe error for "${handlerName}" param#${meta.index}: ${originalMessage}`,
+            handlerName,
+            paramIndex: meta.index,
+            argType: meta.type,
+            cause: err instanceof Error ? { name: err.name, message: err.message } : err,
+          });
+        }
+      }
+
       await runGuards(Ctl, handlerFn, ctx, globalGuards);
 
       const result = await runInterceptors(
         Ctl,
         handlerFn,
         ctx,
-        async () => {
-          const allParams: ArgumentMetadata[] = get(META.PARAMS, Ctl) ?? [];
-          const methodParams = allParams
-            .filter((m) => m.name === handlerName)
-            .sort((a, b) => a.index - b.index);
-
-          const args: any[] = [];
-
-          for (const meta of methodParams) {
-            const source = extractParams(req, res, meta.type);
-            const raw = meta.data ? source?.[meta.data] : source;
-
-            try {
-              const transformed = await runPipes(Ctl, handlerFn, raw, meta, globalPipes);
-              args[meta.index] = transformed;
-            } catch (err: any) {
-              const originalMessage = err instanceof Error ? err.message : String(err);
-
-              throw new HttpException(400, {
-                message: `Pipe error for "${handlerName}" param#${meta.index}: ${originalMessage}`,
-                handlerName,
-                paramIndex: meta.index,
-                argType: meta.type,
-                cause: err instanceof Error ? { name: err.name, message: err.message } : err,
-              });
-            }
-          }
-
-          return handlerFn.apply(instance, args);
-        },
+        () => Promise.resolve(handlerFn.apply(instance, args)),
         globalInterceptors,
       );
 
