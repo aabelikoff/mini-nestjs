@@ -6,7 +6,7 @@ import { asyncHandler } from "./async.handler";
 import { HandlerMiddleware } from "./handler.middleware";
 import { errorMiddleware } from "./error.middleware";
 
-export function Factory(modules: any[]) {
+export function Factory(rootModule: any) {
   const app = express();
   app.use(express.json());
 
@@ -137,25 +137,28 @@ export function Factory(modules: any[]) {
       }
     }
   }
-
-  const listen = (port: number, cb?: () => void) => {
-    for (const m of modules) registerModule(m);
-
-    app.use(router);
-
-    app.use(errorMiddleware);
-
-    app.listen(port, cb);
-  };
+    
+    const listen = (port: number) =>
+    new Promise<void>((resolve, reject) => {
+      try {
+        registerModule(rootModule);
+        app.use(router);
+        app.use(errorMiddleware);
+        app.listen(port, () => resolve());
+      } catch (e) {
+        reject(e);
+      }
+    });
 
   return {
     listen,
     useGlobalFilters: (...filters: any[]) => globalFilters.push(...filters),
     useGlobalPipes: (...pipes: any[]) => globalPipes.push(...pipes),
     useGlobalGuards: (...guards: any[]) => globalGuards.push(...guards),
-    useGlobalInterceptors: (...inteceptors: any[]) => globalInterceptors.push(...inteceptors),
+    useGlobalInterceptors: (...ints: any[]) => globalInterceptors.push(...ints),
     get: container.resolve.bind(container),
   };
+
 }
 
 function collectExportedTokens(mod: any, visited = new Set<any>()): Set<any> {
