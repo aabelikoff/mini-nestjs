@@ -8,6 +8,7 @@ export interface Type<T = any> extends Function {
 export const META = {
   INJECTABLE: Symbol("injectable"),
   SCOPE: Symbol("scope"),
+  INJECT_TOKENS: Symbol("inject_tokens"),
   CONTROLLER: Symbol("controller"),
   ROUTES: Symbol("routes"),
   MIDDLEWARE: Symbol("middleware"),
@@ -61,4 +62,6 @@ export interface ControllerMetadata {
 export interface ModuleMetadata {
   controllers?: any[];
   providers?: any[];
+  imports?: any[];
+  exports?: any[];
 }

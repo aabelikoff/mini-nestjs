@@ -1,0 +1,17 @@
+export const META = {
+    INJECTABLE: Symbol("injectable"),
+    SCOPE: Symbol("scope"),
+    INJECT_TOKENS: Symbol("inject_tokens"),
+    CONTROLLER: Symbol("controller"),
+    ROUTES: Symbol("routes"),
+    MIDDLEWARE: Symbol("middleware"),
+    GUARDS: Symbol("guards"),
+    INTERCEPTORS: Symbol("interceptors"),
+    PIPES: Symbol("pipes"),
+    EXCEPTION_FILTERS: Symbol("exception_filters"),
+    PARAMS: Symbol("params"),
+    MODULE: Symbol("module"),
+    ROLES: Symbol("roles"),
+    FILTERS: Symbol("filters"),
+    DESIGN_PARAMTYPES: "design:paramtypes",
+};
